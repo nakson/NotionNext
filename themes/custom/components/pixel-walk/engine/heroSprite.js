@@ -38,8 +38,9 @@ export async function loadHeroSprite() {
 
 /**
  * 绘制角色（逻辑坐标，以碰撞盒中心对齐精灵中心偏下）
+ * @param {object} [view] 走廊用：屏幕空间等比绘制，避免宽画布压扁
  */
-export function drawHeroSprite(ctx, hero, player, facing, moving, time) {
+export function drawHeroSprite(ctx, hero, player, facing, moving, time, view) {
   if (!hero?.ready || !hero.layers?.length) return false
 
   const { w: fw, h: fh, count, walkFps, idleFps } = HERO_FRAME
@@ -48,14 +49,42 @@ export function drawHeroSprite(ctx, hero, player, facing, moving, time) {
   const flip = facing === 'left'
   const sx = frame * fw
 
-  // 脚底对齐碰撞盒底边，略放大到地图可读尺寸
-  const drawW = 24
-  const drawH = 24
-  const cx = player.x + player.w / 2
-  const cy = player.y + player.h - 2
-
   ctx.save()
   ctx.imageSmoothingEnabled = false
+
+  if (view?.uniformHero) {
+    // 源图脚约在框高 92% 处；再略下移贴通道底
+    const fill = 1.65
+    const footFromTop = 0.92
+    const size = Math.max(18, Math.ceil(view.cssH * fill))
+    const cx = (player.x + player.w / 2) * view.sx
+    const cy = view.cssH + 6 // 再往下贴底
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0)
+    ctx.translate(cx, cy)
+    if (flip) ctx.scale(-1, 1)
+    for (const layer of hero.layers) {
+      const img = moving ? layer.walk || layer.idle : layer.idle || layer.walk
+      if (!img || !img.complete || !img.naturalWidth) continue
+      ctx.drawImage(
+        img,
+        sx,
+        0,
+        fw,
+        fh,
+        -size / 2,
+        -size * footFromTop,
+        size,
+        size
+      )
+    }
+    ctx.restore()
+    return true
+  }
+
+  // 大厅：世界坐标，正方形（源图比例）
+  const drawSize = Math.max(24, Math.round(player.h * 1.35))
+  const cx = player.x + player.w / 2
+  const cy = player.y + player.h - 2
   ctx.translate(cx, cy)
   if (flip) ctx.scale(-1, 1)
 
@@ -68,10 +97,10 @@ export function drawHeroSprite(ctx, hero, player, facing, moving, time) {
       0,
       fw,
       fh,
-      -drawW / 2,
-      -drawH + 2,
-      drawW,
-      drawH
+      -drawSize / 2,
+      -drawSize + 2,
+      drawSize,
+      drawSize
     )
   }
 

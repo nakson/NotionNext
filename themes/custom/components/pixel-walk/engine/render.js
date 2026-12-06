@@ -53,43 +53,108 @@ function drawPlaceholderLobby(ctx, map) {
   ctx.fillRect(w - 14, 0, 14, h)
 }
 
-function drawPlaceholderCorridor(ctx, map) {
+/**
+ * 进度条通道：浅槽 + 已读覆盖（长度 = 页面滚动进度）+ 左出口格
+ * progressTheme: { trough, fill, edge } — 浅色主题浅绿 / 深色主题浅黄
+ */
+function drawPlaceholderCorridor(
+  ctx,
+  map,
+  scrollProgress = 0,
+  doorSheet,
+  exitActive,
+  progressTheme = null,
+  view = null
+) {
   const { width: w, height: h } = map
-  // 上下墙
-  ctx.fillStyle = '#1d2021'
-  ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = '#3c3836'
-  ctx.fillRect(0, 0, w, 12)
-  ctx.fillRect(0, h - 12, w, 12)
-  // 地板
-  ctx.fillStyle = map.floor || '#282828'
-  ctx.fillRect(0, 12, w, h - 24)
-  ctx.fillStyle = map.tint || '#83a598'
-  ctx.globalAlpha = 0.22
-  ctx.fillRect(0, 12, w, h - 24)
-  ctx.globalAlpha = 1
-  // 地毯长条
-  ctx.fillStyle = map.tint || '#83a598'
-  ctx.globalAlpha = 0.45
-  ctx.fillRect(40, 28, w - 80, 24)
-  ctx.globalAlpha = 1
-  ctx.strokeStyle = 'rgba(235,219,178,0.25)'
-  ctx.strokeRect(40.5, 28.5, w - 81, 23)
-  // 墙灯（静态）
-  ctx.fillStyle = '#504945'
-  ctx.fillRect(120, 14, 6, 8)
-  ctx.fillRect(360, 14, 6, 8)
-  ctx.fillStyle = '#fabd2f'
-  ctx.fillRect(121, 15, 4, 4)
-  ctx.fillRect(361, 15, 4, 4)
-  // 地板线
-  ctx.strokeStyle = 'rgba(235,219,178,0.12)'
-  for (let x = 0; x < w; x += 24) {
+  const tint = map.tint || '#83a598'
+  const pad = Math.max(2, Math.floor(h * 0.08))
+  const trackY = pad
+  const trackH = h - pad * 2
+  const cellW = map.exitCellW || 44
+  const p = Math.min(1, Math.max(0, scrollProgress))
+  const trough = progressTheme?.trough || 'rgba(128,128,128,0.12)'
+  const fill = progressTheme?.fill || 'rgba(104,157,106,0.4)'
+  const edge = progressTheme?.edge || tint
+
+  // 未读浅槽
+  ctx.fillStyle = trough
+  ctx.fillRect(0, trackY, w, trackH)
+
+  // 已读覆盖（主题色）
+  const fillW = Math.round(w * p)
+  if (fillW > 0) {
+    ctx.fillStyle = fill
+    ctx.fillRect(0, trackY, fillW, trackH)
+  }
+
+  // 进度格线（极淡）
+  ctx.strokeStyle = progressTheme?.grid || 'rgba(0,0,0,0.04)'
+  ctx.lineWidth = 1
+  for (let x = cellW; x < w; x += 32) {
     ctx.beginPath()
-    ctx.moveTo(x, 12)
-    ctx.lineTo(x, h - 12)
+    ctx.moveTo(x + 0.5, trackY + 1)
+    ctx.lineTo(x + 0.5, trackY + trackH - 1)
     ctx.stroke()
   }
+
+  // 外框弱化
+  ctx.strokeStyle = edge
+  ctx.globalAlpha = 0.14
+  ctx.strokeRect(0.5, trackY + 0.5, w - 1, trackH - 1)
+  ctx.globalAlpha = 1
+
+  // 出口格底（世界坐标）；门图改屏幕空间等比绘制，避免被 sx≠sy 拉扁
+  ctx.fillStyle = exitActive ? 'rgba(250,189,47,0.22)' : 'rgba(0,0,0,0.16)'
+  ctx.fillRect(0, trackY, cellW, trackH)
+  ctx.strokeStyle = exitActive ? '#fabd2f' : edge
+  ctx.globalAlpha = exitActive ? 0.7 : 0.18
+  ctx.strokeRect(0.5, trackY + 0.5, cellW - 1, trackH - 1)
+  ctx.globalAlpha = 1
+
+  drawExitDoorImage(ctx, doorSheet, view, exitActive, edge)
+}
+
+/** 门图：屏幕空间 1:1 比例，靠左、高度贴通道 */
+function drawExitDoorImage(ctx, doorImg, view, active, tint) {
+  if (!doorImg?.naturalWidth) {
+    if (!view) return
+    // 无图占位也用屏幕空间，避免拉伸
+    ctx.save()
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0)
+    ctx.fillStyle = active ? '#fabd2f' : tint
+    ctx.globalAlpha = 0.85
+    const h = view.cssH - 2
+    const w = h * 0.55
+    ctx.fillRect(1, 1, w, h)
+    ctx.globalAlpha = 1
+    ctx.restore()
+    return
+  }
+
+  if (!view?.dpr) {
+    // 无 view 时退回世界坐标但保持源图宽高比（仍可能被外层 transform 影响）
+    const sw = doorImg.naturalWidth
+    const sh = doorImg.naturalHeight
+    const scale = Math.min(24 / sw, 32 / sh)
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(doorImg, 0, 0, sw, sh, 0, 2, sw * scale, sh * scale)
+    return
+  }
+
+  const sw = doorImg.naturalWidth
+  const sh = doorImg.naturalHeight
+  // 高度贴满通道，宽度按原比例（不横向拉）
+  const dh = Math.max(2, view.cssH - 2)
+  const dw = dh * (sw / sh)
+  const dx = 0
+  const dy = (view.cssH - dh) / 2
+
+  ctx.save()
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(doorImg, 0, 0, sw, sh, dx, dy, dw, dh)
+  ctx.restore()
 }
 
 /**
@@ -123,11 +188,30 @@ function propColor(p, time, animate) {
   return colors[Math.floor(time * p.fps) % colors.length]
 }
 
-function drawProps(ctx, props, time, animate) {
+function drawProps(ctx, props, time, animate, sheets) {
   if (!props?.length) return
   for (const p of props) {
     const kind = p.kind || 'box'
     const glow = propColor(p, time, animate)
+
+    // 图集精灵（黑底已在 loadKeyedSheet 抠掉）
+    if (kind === 'sprite') {
+      const sheet = sheets?.[p.sheet]
+      if (!sheet) continue
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(
+        sheet,
+        p.sx,
+        p.sy,
+        p.sw,
+        p.sh,
+        p.x,
+        p.y,
+        p.w,
+        p.h
+      )
+      continue
+    }
 
     if (kind === 'vending') {
       ctx.fillStyle = '#1d2021'
@@ -202,7 +286,30 @@ function drawProps(ctx, props, time, animate) {
   }
 }
 
-function drawHeroFallback(ctx, player, facing) {
+function drawHeroFallback(ctx, player, facing, view) {
+  // 走廊：屏幕空间正方形，避免非等比拉伸
+  if (view?.uniformHero) {
+    const size = Math.max(18, Math.ceil(view.cssH * 1.65))
+    const footFromTop = 0.92
+    const cx = (player.x + player.w / 2) * view.sx
+    const cy = view.cssH + 6
+    ctx.save()
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0)
+    const x = cx - size / 2
+    const y = cy - size * footFromTop
+    ctx.fillStyle = '#1d2021'
+    ctx.fillRect(x, y + 2, size, size - 2)
+    ctx.fillStyle = '#ebdbb2'
+    ctx.fillRect(x + 2, y, size - 4, 6)
+    ctx.fillStyle = '#83a598'
+    ctx.fillRect(x + 1, y + 6, size - 2, size - 8)
+    ctx.fillStyle = '#fabd2f'
+    if (facing === 'left') ctx.fillRect(x, y + size * 0.45, 2, 2)
+    else if (facing === 'right') ctx.fillRect(x + size - 2, y + size * 0.45, 2, 2)
+    else ctx.fillRect(x + size / 2 - 1, y + size * footFromTop - 3, 2, 2)
+    ctx.restore()
+    return
+  }
   const { x, y, w, h } = player
   ctx.fillStyle = '#1d2021'
   ctx.fillRect(x, y + 2, w, h - 2)
@@ -220,18 +327,25 @@ function drawHeroFallback(ctx, player, facing) {
 function drawHint(ctx, map, text) {
   if (!text) return
   const pad = 6
-  ctx.font = '10px monospace'
+  // 矮通道用更小字，避免盖住角色
+  const fontSize = map.height <= 56 ? 8 : 10
+  ctx.font = `${fontSize}px monospace`
   const tw = ctx.measureText(text).width
   const bx = Math.max(4, (map.width - tw) / 2 - pad)
-  const by = map.height - 22
-  ctx.fillStyle = 'rgba(29,32,33,0.85)'
-  ctx.fillRect(bx, by, tw + pad * 2, 16)
+  const by = Math.max(2, map.height - (map.height <= 56 ? 14 : 22))
+  const bh = map.height <= 56 ? 12 : 16
+  ctx.fillStyle = 'color-mix(in srgb, var(--cyber-bg-deep, #1d2021) 75%, transparent)'
+  // canvas 不吃 CSS color-mix，用半透明深色兜底
+  ctx.fillStyle = 'rgba(29,32,33,0.72)'
+  ctx.fillRect(bx, by, tw + pad * 2, bh)
   ctx.strokeStyle = '#fabd2f'
-  ctx.strokeRect(bx + 0.5, by + 0.5, tw + pad * 2 - 1, 15)
+  ctx.globalAlpha = 0.85
+  ctx.strokeRect(bx + 0.5, by + 0.5, tw + pad * 2 - 1, bh - 1)
+  ctx.globalAlpha = 1
   ctx.fillStyle = '#ebdbb2'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, bx + pad, by + 8)
+  ctx.fillText(text, bx + pad, by + bh / 2)
 }
 
 /**
@@ -249,19 +363,35 @@ export function renderFrame(ctx, state) {
     hint,
     bgImage,
     hero,
+    sheets,
     moving,
     time,
-    animateProps
+    animateProps,
+    scrollProgress = 0,
+    view = null,
+    exitDoorSheet = null,
+    progressTheme = null
   } = state
 
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, map.width, map.height)
 
   const hasBg = Boolean(bgImage && bgImage.complete && bgImage.naturalWidth)
-  if (hasBg) {
+  const exitActive = Boolean(activeRoom && activeRoom.id === 'exit')
+
+  // 走廊始终画进度条（不盖底板图，避免打乱进度视觉）
+  if (scene === 'corridor') {
+    drawPlaceholderCorridor(
+      ctx,
+      map,
+      scrollProgress,
+      exitDoorSheet,
+      exitActive,
+      progressTheme,
+      view
+    )
+  } else if (hasBg) {
     ctx.drawImage(bgImage, 0, 0, map.width, map.height)
-  } else if (scene === 'corridor') {
-    drawPlaceholderCorridor(ctx, map)
   } else {
     drawPlaceholderLobby(ctx, map)
   }
@@ -283,9 +413,10 @@ export function renderFrame(ctx, state) {
   const propsToDraw = hasBg
     ? (map.props || []).filter(p => p.overlay)
     : map.props
-  drawProps(ctx, propsToDraw, time, animateProps)
+  drawProps(ctx, propsToDraw, time, animateProps, sheets)
 
   for (const room of rooms) {
+    if (scene === 'corridor' && room.id === 'exit') continue
     drawDoor(
       ctx,
       room,
@@ -294,19 +425,8 @@ export function renderFrame(ctx, state) {
     )
   }
 
-  // 走廊出口标「出口」
-  if (scene === 'corridor') {
-    const exit = rooms.find(r => r.id === 'exit')
-    if (exit) {
-      ctx.fillStyle = activeRoom?.id === 'exit' ? '#fabd2f' : '#8ec07c'
-      ctx.font = 'bold 9px monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText('EXIT', exit.trigger.x + exit.trigger.w / 2, exit.trigger.y - 4)
-    }
-  }
-
-  const drawn = drawHeroSprite(ctx, hero, player, facing, moving, time)
-  if (!drawn) drawHeroFallback(ctx, player, facing)
+  const drawn = drawHeroSprite(ctx, hero, player, facing, moving, time, view)
+  if (!drawn) drawHeroFallback(ctx, player, facing, view)
   drawHint(ctx, map, hint)
 }
 
@@ -323,5 +443,24 @@ export function loadOptionalImage(url) {
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
     img.src = url
+  })
+}
+
+/** 加载图集并把近黑像素抠成透明（Retro Interior 黑底） */
+export function loadKeyedSheet(url) {
+  return loadOptionalImage(url).then(img => {
+    if (!img) return null
+    const c = document.createElement('canvas')
+    c.width = img.naturalWidth || img.width
+    c.height = img.naturalHeight || img.height
+    const x = c.getContext('2d')
+    x.drawImage(img, 0, 0)
+    const data = x.getImageData(0, 0, c.width, c.height)
+    const px = data.data
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i] < 14 && px[i + 1] < 14 && px[i + 2] < 14) px[i + 3] = 0
+    }
+    x.putImageData(data, 0, 0)
+    return c
   })
 }

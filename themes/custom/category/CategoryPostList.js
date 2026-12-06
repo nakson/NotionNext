@@ -19,9 +19,9 @@ const CATEGORY_VIEW_COMPONENTS = {
 }
 
 /**
- * 分类列表入口 — 按注册表分发到专属视图或默认列表
+ * 分类列表入口 — 顶廊全宽 sticky，正文仍 max-w-3xl
  */
-export default function CategoryPostList (props) {
+export default function CategoryPostList(props) {
   const router = useRouter()
   const routeCategory = Array.isArray(router.query?.category)
     ? router.query.category[0]
@@ -35,25 +35,29 @@ export default function CategoryPostList (props) {
 
   if (CustomView) {
     return (
-      <>
+      <div className='category-page-shell'>
         {corridor}
-        <CustomView {...props} category={category} />
-      </>
+        <div className='category-page-shell__content'>
+          <CustomView {...props} category={category} />
+        </div>
+      </div>
     )
   }
 
   return (
-    <div className='pt-2 lg:pt-8 overflow-hidden'>
+    <div className='category-page-shell'>
       {corridor}
-      <SlotBar {...props} />
-      <div className='mt-4 mb-8 max-lg:pr-14 lg:pr-24'>
-        <SearchInput {...props} />
+      <div className='category-page-shell__content pt-2 lg:pt-6 overflow-hidden'>
+        <SlotBar {...props} />
+        <div className='mt-4 mb-8 max-lg:pr-14 lg:pr-24'>
+          <SearchInput {...props} />
+        </div>
+        {siteConfig('POST_LIST_STYLE') === 'page' ? (
+          <BlogPostListPage {...props} />
+        ) : (
+          <BlogPostListScroll {...props} />
+        )}
       </div>
-      {siteConfig('POST_LIST_STYLE') === 'page' ? (
-        <BlogPostListPage {...props} />
-      ) : (
-        <BlogPostListScroll {...props} />
-      )}
     </div>
   )
 }

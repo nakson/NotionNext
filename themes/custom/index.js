@@ -134,7 +134,11 @@ const LayoutBase = props => {
         className={`${siteConfig('FONT_STYLE')} relative bg-transparent min-h-screen scroll-smooth text-[color:var(--cyber-text)]`}
         style={{
           minHeight: '100vh',
-          maxWidth: fullWidth ? '100%' : '1300px',
+          // 分类页顶廊要贴满视口宽，避免宽屏右侧留白
+          maxWidth:
+            fullWidth || router.pathname?.startsWith('/category')
+              ? '100%'
+              : '1300px',
           marginLeft: 'auto',
           marginRight: 'auto',
           ['--cyber-user-neon']: neonAccent,
@@ -156,8 +160,8 @@ const LayoutBase = props => {
         </div>
 
         <div className='relative z-10 flex min-h-screen w-full flex-1 flex-col md:flex-row'>
-          {/* 侧边栏 (Desktop) */}
-          <div className='hidden lg:block w-72 shrink-0 relative'>
+          {/* 侧边栏占位与 cyber-sidebar-shell 同宽，避免主区左侧留缝 */}
+          <div className='hidden lg:block w-64 shrink-0 relative'>
             <TaniaSideBar {...props} />
           </div>
 
@@ -168,20 +172,37 @@ const LayoutBase = props => {
             <Header {...props} />
           </div>
 
-          {/* 主区块 */}
+          {/* 主区块：分类页全宽贴顶（走廊 sticky），其余保持 max-w-3xl */}
+          {/* 分类页禁用 overflow-x-hidden / transform：二者都会让 sticky 失效 */}
           <main
             id='wrapper'
-            className='w-full max-w-3xl lg:px-12 px-4 pt-5 pb-8 lg:py-8 overflow-x-hidden min-h-screen relative md:my-8'
+            className={
+              router.pathname?.startsWith('/category')
+                ? 'category-bleed w-full max-w-none px-0 pt-0 pb-8 min-h-screen relative'
+                : 'w-full max-w-3xl lg:px-12 px-4 pt-5 pb-8 lg:py-8 overflow-x-hidden min-h-screen relative md:my-8'
+            }
             style={{ marginLeft: 'auto', marginRight: 'auto' }}>
             <Transition
               show={!onLoading}
               appear={true}
-              enter='transition ease-in-out duration-700 transform order-first'
-              enterFrom='opacity-0 translate-y-16'
+              enter={
+                router.pathname?.startsWith('/category')
+                  ? 'transition-opacity ease-in-out duration-500 order-first'
+                  : 'transition ease-in-out duration-700 transform order-first'
+              }
+              enterFrom={
+                router.pathname?.startsWith('/category')
+                  ? 'opacity-0'
+                  : 'opacity-0 translate-y-16'
+              }
               enterTo='opacity-100'
-              leave='transition ease-in-out duration-300 transform'
-              leaveFrom='opacity-100 translate-y-0'
-              leaveTo='opacity-0 -translate-y-16'
+              leave={
+                router.pathname?.startsWith('/category')
+                  ? 'transition-opacity ease-in-out duration-300'
+                  : 'transition ease-in-out duration-300 transform'
+              }
+              leaveFrom='opacity-100'
+              leaveTo='opacity-0'
               unmount={false}>
               {/* Header Slot (Hero/PostHero) inside Main now */}
               {headerSlot}
@@ -193,7 +214,7 @@ const LayoutBase = props => {
             </Transition>
 
             {/* Mobile Footer */}
-            <div className='md:hidden mt-8'>
+            <div className='md:hidden mt-8 px-4 lg:px-12'>
               <Footer title={siteConfig('TITLE')} />
             </div>
           </main>

@@ -187,14 +187,12 @@
 
 ```
 public/images/pixel-walk/
-  hero.png              # 角色精灵表
-  lobby-hall.png        # 首页大厅背景
-  corridor-reading.png  # 藏书阁走廊（按 catalog id 命名）
-  corridor-music.png
-  corridor-essay.png
-  corridor-recipe.png
-  corridor-notes.png
-  corridor-film.png
+  lobby-hall.png           # 首页大厅背景（可选）
+  banners/                 # 分类顶栏横幅（站点资源，勿混进 tileset 包）
+    banner-reading.png     # banner-{catalogId}.png
+    banner-defaut.gif      # 缺省回退
+  Top-Down_Retro_Interior/ # 室内 tileset 原包（门/家具）
+  Top-Down_Character_Animations/
 ```
 
 `config/lobbyMap.js` / `corridors.js` 只引用上述 URL 与门/出口矩形，不把美术硬编码进引擎。

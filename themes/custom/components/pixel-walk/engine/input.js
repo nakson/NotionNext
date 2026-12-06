@@ -1,7 +1,9 @@
 /**
  * 键盘状态；触屏走目标由 createWalker 处理 pointer
+ * @param {{ getEnabled?: () => boolean }} [options]
  */
-export function createInput() {
+export function createInput(options = {}) {
+  const { getEnabled } = options
   const keys = new Set()
   // 挂在 document：不依赖 canvas 焦点；输入框聚焦时不抢键
   const target = typeof document !== 'undefined' ? document : null
@@ -17,7 +19,11 @@ export function createInput() {
     )
   }
 
+  const enabled = () =>
+    typeof getEnabled === 'function' ? Boolean(getEnabled()) : true
+
   const onKeyDown = e => {
+    if (!enabled()) return
     if (isTypingTarget(e.target)) return
     const k = e.key.toLowerCase()
     if (
@@ -53,14 +59,17 @@ export function createInput() {
 
   return {
     isDown(key) {
+      if (!enabled()) return false
       return keys.has(key)
     },
     consume(key) {
+      if (!enabled()) return false
       if (!keys.has(key)) return false
       keys.delete(key)
       return true
     },
     vector() {
+      if (!enabled()) return { x: 0, y: 0 }
       let x = 0
       let y = 0
       if (this.isDown('a') || this.isDown('arrowleft')) x -= 1

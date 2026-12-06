@@ -1,31 +1,26 @@
 # 像素漫游素材
 
-## 当前状态
+## 目录约定
 
-逻辑（走动 / 进门 / 走廊）已接好；**场景美术改为你自己用拼图软件导出**。
-
-无底板图时引擎用色块占位（墙、地板、地毯、门、贩卖机、台灯）。
-
-## 请你导出后放入
-
-| 文件 | 尺寸建议 |
-|------|----------|
-| `lobby-hall.png` | **320×180**（首页大厅） |
-| `corridor-reading.png` | 约 **480×80** |
-| `corridor-music.png` | 同上 |
-| `corridor-essay.png` | 同上 |
-| `corridor-recipe.png` | 同上 |
-| `corridor-notes.png` | 同上 |
-| `corridor-film.png` | 同上 |
-
-素材可用本目录下的 `Top-Down_Retro_Interior/`（在 Tiled / Aseprite 里拼）。
-
-门区与碰撞：`themes/custom/components/pixel-walk/config/lobbyMap.js`  
-图放好后若门对不齐，把 trigger 坐标改一下即可。
-
-## 其它
-
-| 路径 | 说明 |
+| 路径 | 用途 |
 |------|------|
+| `banners/` | 分类页顶栏横幅（站点资源，按 catalog id 命名） |
+| `Top-Down_Retro_Interior/` | 室内 tileset（门、家具等原包） |
 | `Top-Down_Character_Animations/` | 角色精灵（已接入） |
-| `Top-Down_Retro_Interior/` | 室内 tileset，供你拼图用 |
+
+## 分类页 Banner
+
+放在 `banners/`，命名 `banner-{catalogId}.ext`：
+
+| 扩展名（按优先级尝试） | 说明 |
+|------|------|
+| `.png` → `.gif` → `.jpg` → `.jpeg` → `.webp` | 有哪个用哪个 |
+| `banner-defaut.gif` | 以上都没有时回退（文件名拼写 defaut） |
+| `pixel_door.png` | 走廊左出口门 |
+
+例：`banner-recipe.jpg`、`banner-reading.png` 均可，无需改配置。
+
+大厅底板可选：`lobby-hall.png`（320×180，放本目录根下）。
+
+门区：`themes/custom/components/pixel-walk/config/lobbyMap.js`  
+走廊：`themes/custom/components/pixel-walk/config/corridors.js`

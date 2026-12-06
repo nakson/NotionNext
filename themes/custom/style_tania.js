@@ -1000,7 +1000,7 @@ const Style = () => {
         background: #1d2021;
       }
       .pixel-walk__loading--strip {
-        min-height: 96px;
+        min-height: 32px;
       }
       /* 屏幕阅读 / 无障碍：视觉隐藏但可聚焦跳转 */
       .pixel-walk__a11y-links {
@@ -1016,6 +1016,171 @@ const Style = () => {
       }
       .pixel-walk--lobby {
         position: relative;
+      }
+
+      /* 分类页：走廊全宽 + 正文窄栏 */
+      .category-page-shell {
+        width: 100%;
+      }
+      .category-page-shell__content {
+        width: 100%;
+        max-width: 48rem; /* max-w-3xl */
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      @media (min-width: 1024px) {
+        .category-page-shell__content {
+          padding-left: 3rem;
+          padding-right: 3rem;
+        }
+      }
+
+      /* 分类走廊：sticky 顶条 = banner + 极矮通道（玻璃半透明，跟主题） */
+      .pixel-walk--corridor {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        width: 100%;
+        border: none;
+        border-radius: 0;
+        border-bottom: 1px solid var(--glass-border);
+        box-shadow: var(--glass-highlight), var(--glass-shadow);
+        background: var(--glass-fill);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+        -webkit-backdrop-filter: blur(var(--glass-blur))
+          saturate(var(--glass-saturate));
+        color: var(--cyber-text);
+      }
+      /* 窄屏贴在 fixed 顶栏下方，避免被 navbar 盖住 */
+      @media (max-width: 1023px) {
+        .pixel-walk--corridor {
+          top: var(--cyber-mobile-nav-height);
+        }
+      }
+      .pixel-walk__banner {
+        width: 100%;
+        height: 4.5rem;
+        overflow: hidden;
+        background: color-mix(
+          in srgb,
+          var(--cyber-bg-deep) 35%,
+          transparent
+        );
+      }
+      @media (min-width: 768px) {
+        .pixel-walk__banner {
+          height: 5.5rem;
+        }
+      }
+      .pixel-walk__banner-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        /* 矮横幅默认保留原图底部，裁掉上方 */
+        object-position: center bottom;
+        image-rendering: auto;
+        opacity: 0.78;
+        mix-blend-mode: normal;
+      }
+      .dark #theme-custom .pixel-walk__banner-img {
+        opacity: 0.62;
+      }
+      .pixel-walk__track {
+        position: relative;
+        display: grid;
+        /* 通道占满到右缘；提示叠在通道上，不占列宽 */
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 1.75rem;
+        padding: 0.1rem 0 0.1rem 0.6rem;
+        border-top: 1px solid var(--glass-border);
+        background: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+      }
+      .pixel-walk__track-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-width: 0;
+        flex-shrink: 0;
+        z-index: 1;
+      }
+      .pixel-walk__track-exit {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        padding: 0.15rem 0.2rem;
+        cursor: pointer;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        color: var(--cyber-text-muted);
+        white-space: nowrap;
+        user-select: none;
+      }
+      .pixel-walk__track-title {
+        color: var(--cyber-text);
+        opacity: 0.9;
+      }
+      .pixel-walk__track-sep {
+        color: var(--cyber-term-dim);
+        opacity: 0.7;
+      }
+      .pixel-walk__track-exit-label {
+        color: var(--accent-primary);
+      }
+      .pixel-walk__track-exit:hover .pixel-walk__track-exit-label {
+        color: var(--nav-hover);
+      }
+      .pixel-walk__track-exit:hover .pixel-walk__track-title {
+        color: var(--accent-primary);
+      }
+      /* 提示叠在通道右上，不挤占画布宽度 */
+      .pixel-walk__hint {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: var(--accent-primary);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+        text-shadow: 0 0 12px
+          color-mix(in srgb, var(--accent-primary) 35%, transparent);
+      }
+      .pixel-walk__hint.is-active {
+        opacity: 1;
+      }
+      @media (min-width: 768px) {
+        .pixel-walk__hint {
+          font-size: 15px;
+        }
+      }
+      .pixel-walk__track-stage {
+        min-width: 0;
+        width: 100%;
+        height: 28px;
+        overflow: hidden;
+      }
+      .pixel-walk--corridor .pixel-walk__stage {
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      .pixel-walk--corridor .pixel-walk__canvas {
+        height: 100% !important;
+        max-height: 28px;
+        background: transparent;
       }
 
       /* 最近更新日志 */
@@ -2177,6 +2342,13 @@ const Style = () => {
         #theme-custom #wrapper {
           padding-left: max(1rem, env(safe-area-inset-left));
           padding-right: max(1rem, env(safe-area-inset-right));
+        }
+        /* 分类顶廊贴齐 navbar 左右边；正文走 category-page-shell__content */
+        #theme-custom #wrapper.category-bleed {
+          padding-left: 0;
+          padding-right: 0;
+          /* 保持 sticky：不要用 overflow-x:hidden（会隐式变成滚动容器） */
+          overflow: visible;
         }
 
         #theme-custom .cyber-float-area {
